@@ -1,47 +1,61 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><title>Moment Machine</title>
 <style>
-  body{font-family:system-ui;background:#111;color:#eee;padding:24px;max-width:900px;margin:0 auto}
-  .card{background:#1c1c1c;border-radius:10px;padding:16px;margin:12px 0}
-  .bar{height:10px;background:#333;border-radius:5px;overflow:hidden;margin-top:6px}
+  body{font-family:system-ui;background:#111;color:#eee;padding:24px;max-width:1000px;margin:0 auto}
+  .card{background:#1c1c1c;border-radius:10px;padding:14px;margin:10px 0}
+  .bar{height:8px;background:#333;border-radius:4px;overflow:hidden;margin-top:6px}
   .bar>div{height:100%;background:#4ade80;transition:width .3s}
-  .bar.high>div{background:#f87171}.bar.medium>div{background:#fbbf24}
-  .feed{max-height:400px;overflow-y:auto;font-family:monospace;font-size:13px}
-  .feed div{padding:4px 0;border-bottom:1px solid #222}
-</style></head><body>
+  .bar.medium>div{background:#fbbf24}
+  .bar.high>div{background:#f87171}
+  .feed{max-height:380px;overflow-y:auto;font-family:ui-monospace,monospace;font-size:13px}
+  .feed div{padding:5px 0;border-bottom:1px solid #222}
+  .badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700}
+  .badge.low{background:#1c3d24;color:#4ade80}
+  .badge.medium{background:#3d3118;color:#fbbf24}
+  .badge.high{background:#3d1c1c;color:#f87171}
+  .meta{color:#888;font-size:12px}
+</style></head>
+<body>
 <h1>⚽ Moment Machine</h1>
+<h2>Live players</h2>
 <div id="players"></div>
 <h2>Moments</h2>
 <div class="feed" id="feed"></div>
+<div class="meta" id="status">connecting…</div>
+
 <script>
-const URL = "https://erdincmutlu--moment-machine-api-dev.us-east.modal.run/event";
-async function poll(){
+const URL = "https://erdincmutlu--moment-machine-api-dev.us-east.modal.run";
+
+async function refresh() {
   try {
-    const res = await fetch(URL);
-    const info = await res.json();
-    document.getElementById("feed").innerHTML +=
-      `<div>${new Date().toLocaleTimeString()} — ready</div>`;
-  } catch(e){}
+    const [s, l] = await Promise.all([
+      fetch(URL + "/state").then(r => r.json()),
+      fetch(URL + "/latest").then(r => r.json()),
+    ]);
+
+    // Player cards (latest per player)
+    document.getElementById("players").innerHTML = (s.players || []).map(p => `
+      <div class="card">
+        <b>${p.player}</b> <span class="meta">${p.team} · ${p.minute}'</span>
+        <span class="badge ${p.injury_risk}">${p.injury_risk}</span>
+        Fatigue ${p.fatigue}
+        <div class="bar ${p.injury_risk}"><div style="width:${Math.min(100, p.fatigue)}%"></div></div>
+        <div class="meta">${p.moment || ""}</div>
+      </div>`).join("") || `<div class="meta">no data yet</div>`;
+
+    // Feed (newest first)
+    document.getElementById("feed").innerHTML = (l.rows || []).map(r => `
+      <div><b>${r.minute}'</b> ${r.player} — ${r.moment}</div>`).join("")
+      || `<div class="meta">no moments yet</div>`;
+
+    document.getElementById("status").textContent =
+      `last refresh ${new Date().toLocaleTimeString()}`;
+  } catch (e) {
+    document.getElementById("status").textContent = `error: ${e.message}`;
+  }
 }
-// For a live demo, the replay script drives the endpoint.
-// The page below shows state you send yourself:
-window.send = async (event) => {
-  const r = await fetch(URL, {
-    method:"POST", headers:{"Content-Type":"application/json"},
-    body: JSON.stringify(event)
-  }).then(r => r.json());
-  render(r);
-};
-function render(r){
-  const p = document.getElementById("players");
-  p.innerHTML = `<div class="card">
-    <b>${r.player}</b> — ${r.team}<br>
-    Fatigue ${r.fatigue}
-    <div class="bar ${r.injury_risk}"><div style="width:${r.fatigue}%"></div></div>
-    Injury risk: <b>${r.injury_risk}</b><br>
-    Zone: ${r.tactics.zone}
-  </div>`;
-  const feed = document.getElementById("feed");
-  feed.innerHTML = `<div>${r.minute}' — ${r.moment}</div>` + feed.innerHTML;
-}
-</script></body></html>
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body></html>
