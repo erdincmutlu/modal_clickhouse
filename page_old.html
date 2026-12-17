@@ -1,0 +1,7 @@
+<script>
+fetch("https://erdincmutlu--moment-machine-api-dev.us-east.modal.run/event", {
+  method: "POST",
+  headers: {"Content-Type": "application/json"},
+  body: JSON.stringify({match_id:1, minute:12, team:"Fulham", player:"Wilson", type:"pass", x:60, y:30})
+}).then(r => r.json()).then(console.log);
+</script>

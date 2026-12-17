@@ -1,0 +1,47 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Moment Machine</title>
+<style>
+  body{font-family:system-ui;background:#111;color:#eee;padding:24px;max-width:900px;margin:0 auto}
+  .card{background:#1c1c1c;border-radius:10px;padding:16px;margin:12px 0}
+  .bar{height:10px;background:#333;border-radius:5px;overflow:hidden;margin-top:6px}
+  .bar>div{height:100%;background:#4ade80;transition:width .3s}
+  .bar.high>div{background:#f87171}.bar.medium>div{background:#fbbf24}
+  .feed{max-height:400px;overflow-y:auto;font-family:monospace;font-size:13px}
+  .feed div{padding:4px 0;border-bottom:1px solid #222}
+</style></head><body>
+<h1>⚽ Moment Machine</h1>
+<div id="players"></div>
+<h2>Moments</h2>
+<div class="feed" id="feed"></div>
+<script>
+const URL = "https://erdincmutlu--moment-machine-api-dev.us-east.modal.run/event";
+async function poll(){
+  try {
+    const res = await fetch(URL);
+    const info = await res.json();
+    document.getElementById("feed").innerHTML +=
+      `<div>${new Date().toLocaleTimeString()} — ready</div>`;
+  } catch(e){}
+}
+// For a live demo, the replay script drives the endpoint.
+// The page below shows state you send yourself:
+window.send = async (event) => {
+  const r = await fetch(URL, {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify(event)
+  }).then(r => r.json());
+  render(r);
+};
+function render(r){
+  const p = document.getElementById("players");
+  p.innerHTML = `<div class="card">
+    <b>${r.player}</b> — ${r.team}<br>
+    Fatigue ${r.fatigue}
+    <div class="bar ${r.injury_risk}"><div style="width:${r.fatigue}%"></div></div>
+    Injury risk: <b>${r.injury_risk}</b><br>
+    Zone: ${r.tactics.zone}
+  </div>`;
+  const feed = document.getElementById("feed");
+  feed.innerHTML = `<div>${r.minute}' — ${r.moment}</div>` + feed.innerHTML;
+}
+</script></body></html>
